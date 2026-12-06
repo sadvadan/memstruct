@@ -180,26 +180,21 @@ This document explains how to configure and use the memstruct library.
 
 - `M()`/`m()` **macro:**
     ```
-    // GET errno:
+    // SET the current thread ID:
     M():
-        generates the current error number (thread safe).
-        list (err strings and errnos):
-          "BAD" (ILLEGAL_ACCESS) ........................ 1
-          "OOB" (BOUNDS_CHECK_FAIL) ..................... 2
-          "ALLOC_FAIL" .................................. 3
-          "DE_ALLOC_FAIL" ............................... 4
-          "META_OVF" (METADATA_OVERFLOW)................. 5
-          "TID_OVF" (THREAD_ID_OVERFLOW)................. 6
-         
-
-    // THREAD ID declaration for the current thread:
-    M(ptr):
-        ptr is a void * received from the parent thread.
+        M() = n; sets the current thread ID as a short int n.
     note:
-        a) the ptr carries the coded ID that's duly instated by M(ptr) as thread ID,
-            referenced by the succeeding thread body.
+        a) the main thread ID is immutable (=0) and can't be changed.
+        b) M() can be used only once in a thread.
+        b) thread's ID is also set with M(ptr), see its API ref.
+
+
+    // SET the current thread ID:
+    M(ptr):
+        M(ptr); sets the current thread ID as encoded in ptr (a void *)
+    note:
+        a) ptr is a void * received from the parent thread, and generated using API m(foo, auto, TID).
         b) this can only be used once in a thread, else duplicated declaration error ensues.
-            use m() to reset the value (see m() API ref).
 
 
     // DE-ALLOCATION
@@ -309,15 +304,17 @@ This document explains how to configure and use the memstruct library.
     note: this is same as m(foo,0).
 
 
-    // GET the current thread ID:
+    // GET errno:
     m():
-        result: a short int.
-    note:
-        a) this is an L-value, so it can be used to change the current thread's
-            ID. note: the main thread ID is immutable (=0) and can't be changed.
-        b) setting a thread's ID is best done with M(ptr), see its API ref.
-
-
+        returns the current error number (int, thread safe).
+        list (err strings and errnos):
+          "BAD" (ILLEGAL_ACCESS) ........................ 1
+          "OOB" (BOUNDS_CHECK_FAIL) ..................... 2
+          "ALLOC_FAIL" .................................. 3
+          "DE_ALLOC_FAIL" ............................... 4
+          "META_OVF" (METADATA_OVERFLOW)................. 5
+          "TID_OVF" (THREAD_ID_OVERFLOW)................. 6
+    note: m() returns errno if non-zero, else returns from the above table.
     ```
 
 - **memstruct:**

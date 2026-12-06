@@ -1,6 +1,6 @@
 # compiler and flags
 CC = gcc
-CFLAG = -O2 -g -Wall -Wextra -std=gnu99
+CFLAG = -O0 -g -Wall -Wextra -std=gnu99
 TARGET = out
 
 # source and header files

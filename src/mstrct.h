@@ -102,7 +102,7 @@
 #define MSTRCT_MULT                       MSTRCT_ARG_COUNT(MSTRCTM)
 
 // util
-#define MSTRCT_TID                        ((mstrct_uhalf)__builtin_choose_expr(sizeof(mstrct_tid), mstrct_tid, 0))
+#define MSTRCT_TID                        (__builtin_choose_expr(sizeof(mstrct_tid), mstrct_tid, (char)0))
 
 #define MSTRCT_LIN(name)                  MSTRCT_CAT3(MSTRCT_L,MSTRCT_ARG_COUNT(MSTRCT_SOFT),MSTRCT_ARG_COUNT(MSTRCT_HARD))(name)
 #define MSTRCT_L01(name)                  __LINE__
@@ -145,6 +145,10 @@
 
 #ifndef MSTRCT_TNO
   #define MSTRCT_TNO                      0
+#endif
+
+#ifndef errno
+  #define errno                           0
 #endif
 
 // containers
@@ -328,7 +332,7 @@ MSTRCT_HELP(mstrctptr, name._id, size, 0);} while(0)
 
 #define MSTRCT_$$1(ptr) mstrct_uhalf mstrct_tid = (mstrct_uhalf)((mstrct_usize)ptr >> 8 * sizeof(mstrct_uhalf));
 
-#define MSTRCT_$$0() mstrcterrno[MSTRCT_TID]
+#define MSTRCT_$$0() mstrct_uhalf mstrct_tid
 
 #define MSTRCT_$4(name, n, typ, store)    MSTRCT_CAT2(MSTRCT_$4, MSTRCT_QUAL(store))(name, n, typ, store)
 
@@ -365,11 +369,13 @@ name.typ[0], MSTRCT_LIN(name), MSTRCT_TID, sizeof(name.glo[0].a))
 
 #define MSTRCT_$21(name, auto) (*({asm volatile ("":"+m"(*(mstrct_fixed[MSTRCT_TID] + name._id +1))); \
 _Static_assert(!(sizeof(name.glo[0].a) && sizeof(mstrct_tid)), "M_ERR: a global cannot be aliased in a thread!"); &(name._ID);}))
+
 #define MSTRCT_$23(name, _) mstrct_span(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID), MSTRCT_TID)
 
 #define MSTRCT_$1(name) \
 (*(typeof(name.typ[0]))mstrct_base(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID), MSTRCT_TID))
-#define MSTRCT_$0() MSTRCT_TID
+
+#define MSTRCT_$0() ((errno) ? (errno) : mstrcterrno[MSTRCT_TID])
 
 #define MSTRCT_DATA(id, arr_typ, flat, typ, lin, tid, glo)  \
 (*({mstrct_uhalf mstrct_d = (glo && sizeof(mstrct_tid)) ? 0 : tid; mstrct_size mstrct_i = flat; \

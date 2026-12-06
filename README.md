@@ -5,7 +5,7 @@ C + memstruct = performance + memory safety
 
 ## Features
 
-- **Code size**    - memstruct is a 320 LoC single header-file library with no external dependencies.
+- **Code size**    - memstruct is a 330 LoC single header-file library with no external dependencies.
 - **Memory safety**- covers UAF, NULL deref, OOB (multi-dim), leaks, double free & memory sharing, for both array & non-array types.
 - **Thread safety**- provides single-write & read-only share. complements libs like pthread when atomics/locks are needed.
 - **Performance**  - compile-time / largely-elided / hoisted / pipelined checks to match native C speed at >O0.
@@ -82,7 +82,7 @@ C + memstruct = performance + memory safety
 
     M(bar, munmap);              // mmapped memory
      ```
-- **Get errno**: `M()` generates memory related errno's (1-6). thread safe.
+- **Get errno**: `m()` generates memory related errno's (1-6). thread safe.
 
 - **Other features**: mostly thread safety related API, refer detailed doc (link below).
 

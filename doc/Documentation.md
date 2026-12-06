@@ -174,7 +174,7 @@ This document explains how to configure and use the memstruct library.
 
 - **MCU implementation**: a) define `MSTRCT_MCU`. b) define `MSTRCT_PRINT()` and `MSTRCT_ALLOC(bytes, i)` macros in your code; leverage `i` in `MSTRCT_ALLOC` to define custom memory areas in .ld for each metadata block, if needed. c) refer `mstrct.h` to match API of these macros. d) make use of memstruct's locks/atomics free multi-threading as discussed below.
 
-- **Multithreading:** to share memory use `m(foo, auto, TID)` instead of `m(foo, auto)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `m(foo, auto, TID)` is a ptr which on the thread side is utilized as `m(ptr, i, array_type, _)` for accessing the shared memory as read-only. this supports the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, use `#define MSTRCTM` to unlock the syntax `m(ptr, i, array_type, do)` enabling read-write access to the shared memory. note: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
+- **Multithreading:** to share memory use `m(foo, auto, TID)` instead of `m(foo, auto)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `m(foo, auto, TID)` is a ptr which on the thread side is utilized as `m(ptr, i, array_type, _)` for accessing the shared memory as read-only. note: in a thread, a naive access `m(bar, idx)` where bar is a global results in a read-only access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, use `#define MSTRCTM` to unlock the syntax `m(ptr, i, array_type, do)` enabling read-write access to the shared memory. note: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
 
 ## API reference
 
@@ -328,6 +328,7 @@ This document explains how to configure and use the memstruct library.
           typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_unit)0, (struct {}){})) i;   \
           /* typ[0] */ typeof(type) * typ[0] __attribute__((packed)); \
           /* lin[0] */ struct {char a[line];} lin[0];   \
+          /* glo[0] */ struct {char a[is_global];} glo[0];   \
           /* arr[?] */ struct {typeof(type) a index;} arr[has_arr];  \
           /* dim[0] */ struct {char b; char a empty index [1];} dim[0];  \
         };}
@@ -339,6 +340,7 @@ This document explains how to configure and use the memstruct library.
         foo.i: current array index (suports index arithmetic)
         typeof(foo.typ[0]): pointer type
         sizeof(foo.lin[0]): line number where foo was declared
+        sizeof(foo.glo[0]): tells if the array is a global
         sizeof(foo.arr[0].b): tells if the array size is fixed; typeof(arr[0].a): holds (optionally) memory
         typeof(dim[0].a): holds geometry of - static indexes [index] and (optionally) dynamic index []
 

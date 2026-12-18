@@ -82,7 +82,7 @@ This document explains how to configure and use the memstruct library.
 
     for on-stack & global memories, memstruct is declared and allocated in a single statement as: `m(foo, 12, int, auto)`, `m(foo, 12, char, static __thread)` etc. 
 
-- **Memory sharing:** an int sized metadata ID `m(foo,auto)` is simply passed around. one may also share base_addr & span as `&m(base)` & `m(foo,_)` directly. in multithreading, share the ID as: `m(foo,auto,TID)` where `TID` is a `short` equal to the thread id of the receiver thread.
+- **Memory sharing:** an int sized metadata ID `m(foo,auto)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m(foo,_)` directly. in multithreading, share the ID as: `m(foo,auto,TID)` where `TID` is a `short` equal to the thread id of the receiver thread.
     ```
     m(bar,auto) = m(foo,auto); // makes bar safely refer the same memory as foo, but retain its type alias
 
@@ -176,7 +176,7 @@ This document explains how to configure and use the memstruct library.
 
 - **Multithreading:** to share memory use `m(foo, auto, TID)` instead of `m(foo, auto)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `m(foo, auto, TID)` is a `ptr` which on the thread side is utilized as `M(ptr)` to set thread ID (or, set manually as `M() = n`, see API ref) and as `m(ptr, i, array_type, _)` for accessing the shared memory as read-only.
 
-note: in a thread, a naive access `m(bar, idx)` where bar is a global results in a read-only access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, use `#define MSTRCTM` to unlock the syntax `m(ptr, i, array_type, do)` enabling read-write access to the shared memory. note: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
+> *note*: in a thread, a naive access `m(bar, idx)` where bar is a global results in a read-only access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, use `#define MSTRCTM` to unlock the syntax `m(ptr, i, array_type, do)` enabling read-write access to the shared memory. note: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
 
 ## API reference
 

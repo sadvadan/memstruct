@@ -187,7 +187,7 @@ This document explains how to configure and use the memstruct library.
         M() = n; sets the current thread ID as a short int n.
     note:
         a) the main thread ID is immutable (=0) and can't be changed.
-        b) M() can be used only once in a thread.
+        b) thread ID can be set only once in a thread, else duplicated declaration error ensues.
         b) thread's ID is also set with M(ptr), see its API ref.
 
 
@@ -196,7 +196,7 @@ This document explains how to configure and use the memstruct library.
         M(ptr); sets the current thread ID as encoded in ptr (a void *)
     note:
         a) ptr is a void * received from the parent thread, and generated using API m(foo, auto, TID).
-        b) this can only be used once in a thread, else duplicated declaration error ensues.
+        b) thread ID can be set only once in a thread, else duplicated declaration error ensues.
 
 
     // DE-ALLOCATION

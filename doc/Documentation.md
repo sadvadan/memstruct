@@ -363,21 +363,21 @@ This document explains how to configure and use the memstruct library.
 
 - I disabled checks with `#define NMSTRCT` but the metadata is still getting stored in the heap arena
 
-    feature, not bug: the metadata layer is a trade-off against performance + memory-safety that memstruct made in design to make a program provably memory safe yet on par with raw C in speed and flexibility.
+    feature, not bug: the metadata layer is a memory trade-off to keep performance on par with raw C while ensuring memory safety.
 
 - Memstruct is catching all the bugs but the program isn't panicking
 
     this is a feature at hardening level 0 (default): after generating the error message the program continues with default "safe" values. you may set the hardening level to HARD (`#define MSTRCT_HARD`) to cause segfault at the site after error print. 
 
-    at the default level, the line number of the declaration site of the erring memstruct (not the erring site itself) is printed. to print the line number of the erring site set the level to SOFT (`#define MSTRCT_SOFT`). HARD, on the other hand, prints 0 for the line number (and `BAD` irrespective of error) but since it segfaults at the error site, the line number can be recovered in post-analysis. HARD generates the least binary footprint (for the unhappy path), followed by the default level and then SOFT (which is well suited for development phase). the default level is the sweet spot, and caters to fail-safe design (no panics; + has the thread-safe errno `M()` to handle error if needed).
+    at the default level, the line number of the declaration site of the erring memstruct (not the erring site itself) is printed. to print the line number of the erring site set the level to SOFT (`#define MSTRCT_SOFT`). HARD, on the other hand, prints 0 for the line number (and `BAD` irrespective of error) but since it segfaults at the error site, the line number can be recovered in post-analysis. HARD generates the least binary footprint (for the unhappy path; good for prod), followed by the default level and then SOFT (which is well suited for development phase). the default level is the sweet spot, and caters to fail-safe design (no panics; + has the thread-safe errno `m()` to handle error if needed).
 
-- How to check what `m()` and `M()` macro abstractions are expanding into?
+- How to check what `m(...)` and `M(...)` macro abstractions are expanding into?
     
     the most convenient method is to expand the macro locally in your code editor itself. currently, clangd LSP works fine. or, more conventionally, pre-compile with -E flag into expanded source.
 
 - Memstruct is good at denying raw accesses to its own memories. but how to know (quickly) if raw accesses have been used for memories unrelated to memstruct in a project?
 
-    search `[` or `]` in your editor to quickly find if `[]`-idiom is used. in fact, `m()` & `M()` symbols are meant to eliminate `[` & `]`, and therefore in a memstruct conforming file no `[]` should be found. further, raw dereferences directly on memstructs, or punning, generates compile time error (gcc only).
+    search `[` or `]` in your editor to quickly find if `[]`-idiom is used. in fact, `m(...)` & `M(...)` symbols are meant to eliminate `[` & `]`, and therefore in a memstruct conforming file no `[]` should be found. further, raw dereferences directly on memstructs, or punning, generates compile time error (gcc only).
 
 - Under which scenarios safety can be by-passed (via flags)?
     

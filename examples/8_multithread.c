@@ -8,8 +8,7 @@
 
 // worker (writes its own local/global memory, reads global: no locks, atomics etc
 void* native_thread(void *arg) {
-
-  M(arg); // IMPORTANT: write this here to set thread ID for the thread:
+  M((arg)); // set thread ID for the thread:
 
   // thread's own global:
   m(view, 1, int);
@@ -17,7 +16,7 @@ void* native_thread(void *arg) {
 
   for (int i = 0; i < 1000; i++) {
   // access (for read) 1000 elems of (global) shared
-    m(view,i) = m(arg, i, int[], _);   // note the usage to get cross-thread read-only data
+    m(view,i) = m((arg, i, int[]));   // note the usage to get cross-thread read-only data
   }
 
   M(view, free);
@@ -30,12 +29,12 @@ pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 
 // worker (writes shared global memory): mutex used
 void* library_thread(void *arg) {
-  M(arg);
+  M((arg)); // set thread ID for the thread:
 
   for (int i = 0; i < 1000; i++) {
   // protect write!
     pthread_mutex_lock(&mutex);
-    m(arg, i, int[], do) = 2*i;   // note the usage to get cross-thread read-write data
+    m((arg, i, int[])) = 2*i;   // note the usage to get cross-thread read-write data
     pthread_mutex_unlock(&mutex);
   }
 
@@ -50,7 +49,7 @@ int main(void) {
   M(shared, malloc, ARRAY_SIZE * sizeof(int));
 
   // initialize shared
-  for (int i = 0; i < m(shared,_); i++)
+  for (int i = 0; i < m((shared)); i++)
     m(shared,i) = i;
 
   // allocate pthreads on stack
@@ -58,17 +57,17 @@ int main(void) {
 
   printf("=== memstruct multithreading-I starts ===\n"); ///////////////////////////////////////////////////////////
 
-  for (int i = 0; i < m(threads,_); i++) {
+  for (int i = 0; i < m((threads)); i++) {
   // create threads, share shared
-    pthread_create(&m(threads,i), NULL, native_thread, m(shared, auto, i));
+    pthread_create(&m(threads,i), NULL, native_thread, M((shared, i)));
   }
 
-  for (int i = 0; i < m(threads,_); i++) {
+  for (int i = 0; i < m((threads)); i++) {
     pthread_join(m(threads,i), NULL);
   }
 
   int count = 0;
-  for (int i = 0; i < m(shared,_); i++) {
+  for (int i = 0; i < m((shared)); i++) {
     if (m(shared,i) != 0) count++;
   }
 
@@ -76,16 +75,16 @@ int main(void) {
  
   printf("=== memstruct multithreading-II starts ===\n"); ///////////////////////////////////////////////////////////
 
-  for (int i = 0; i < m(threads,_); i++) {
-    pthread_create(&m(threads,i), NULL, library_thread, m(shared, auto, i));
+  for (int i = 0; i < m((threads)); i++) {
+    pthread_create(&m(threads,i), NULL, library_thread, M((shared, i)));
   }
 
-  for (int i = 0; i < m(threads,_); i++) {
+  for (int i = 0; i < m((threads)); i++) {
       pthread_join(m(threads,i), NULL);
   }
 
   count = 0;
-  for (int i = 0; i < m(shared,_); i++) {
+  for (int i = 0; i < m((shared)); i++) {
       if (m(shared,i) != 0) count++;
   }
 

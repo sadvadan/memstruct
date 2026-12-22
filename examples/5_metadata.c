@@ -7,10 +7,10 @@ int main(void) {
   M(var, malloc, 48);                  // var[12][1]
   m(var,0) = 10;                       // define var[0]
 
-  printf("ptr_ID: %d\n",               m(var,auto));
-  printf("ptr_base_addr: %p\n",        &m(var));
-  printf("arr_index_span: %lu\n",      m(var,_));
-  printf("value of 1st element: %d\n", m(var));
+  printf("ptr_ID: %d\n",               M(var)   );
+  printf("ptr_base_addr: %p\n",        &m(var)  );
+  printf("arr_index_span: %lu\n",      m((var)) );
+  printf("value of 1st element: %d\n", m(var)   );
 
   M(var, free);
   return 0;

@@ -55,15 +55,15 @@ C + memstruct = performance + memory safety
 
     &m(foo)                     // foo base addr
 
-    m(foo,_)                    // foo index span
+    m((foo))                    // foo index span
 
-    m(foo,auto)                 // foo ID
+    M(foo)                      // foo ID
      ```
 - **Share** memory: simply pass around the int ID `m(foo,auto)`.
     ```
-    m(bar,auto) = m(foo,auto);  // bar now shares memory with foo 
+    M(bar) = m(foo);            // bar now shares memory with foo 
     
-    func(m(foo,auto), args);    // share read-write memory with callee
+    func(M(foo), args);         // share read-write memory with callee
 
      ```
 - **index** arithmetic: declare an indexed memstruct (see, detailed doc).

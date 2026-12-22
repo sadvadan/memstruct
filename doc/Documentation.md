@@ -39,9 +39,9 @@ This document explains how to configure and use the memstruct library.
 
 ## Limitations
 
-- doesn't support Harvard architecture. and, MSVC, Big Endian.
+- doesn't support Harvard architecture, MSVC, and Big Endian.
 
-- no GC: every allocation must have a de-allocation (dup-de-allocations -> no-op though).
+- no GC: every allocation must have a pairing de-allocation (however: 1. omission causes warning; 2. dup-de-allocations are no-op).
 
 - multi-threading model is lock-free. if locks are a requirement include relevant multi-threading library.
 
@@ -78,17 +78,17 @@ This document explains how to configure and use the memstruct library.
 
     for most purposes, the array is a simple 1-D array, so declare memstruct as e.g. `m(foo, 1, type)`, then allocate as e.g. `M(foo, calloc, 48)`, and access as `m(foo,i)`.
 
-    for non-array types, declare the memstruct as e.g. `M(foo, 1, struct alpha)`, then allocate as e.g. `M(foo, malloc, 4)`, and access as `m(foo)`.
+    for non-array types, declare the memstruct as e.g. `M(foo, 1, struct foo)`, then allocate as e.g. `M(foo, malloc, 4)`, and access as `m(foo)`.
 
-    for on-stack & global memories, memstruct is declared and allocated in a single statement as: `m(foo, 12, int, auto)`, `m(foo, 12, char, static __thread)` etc. 
+    for on-stack & global memories, memstruct is declared and allocated in a single statement as: `m(foo, 12, int, auto)`, `m(foo, 12, char, static, __thread)` etc. 
 
-- **Memory sharing:** an int sized metadata ID `m(foo,auto)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m(foo,_)` directly. in multithreading, share the ID as: `m(foo,auto,TID)` where `TID` is a `short` equal to the thread id of the receiver thread.
+- **Memory sharing:** an int sized metadata ID `M(foo)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m((foo))` directly. in multithreading, share the ID using `M((foo,TID))` where `TID` is a `short` equal to the thread id of the receiing thread.
     ```
-    m(bar,auto) = m(foo,auto); // makes bar safely refer the same memory as foo, but retain its type alias
+    M(bar) = M(foo); // makes bar safely refer the same memory as foo, but retain its type alias
 
-    callee_function(m(foo,auto), other_args); // callee is given foo.id safely to do whatever (single thread)
+    callee_function(M(foo), other_args); // callee is given foo.id safely to do whatever (single thread)
 
-    pthread_create(&m(threads,i), NULL, native_thread, m(foo, auto, i)); // a pthread example of multithreaded sharing
+    pthread_create(&m(threads,i), NULL, native_thread, m((foo, i))); // a pthread example of multithreaded sharing
     ```
 - **Safe access of data:** 
 
@@ -119,15 +119,28 @@ This document explains how to configure and use the memstruct library.
 - **memstruct declaration:** declare a memstruct foo as `m(foo, static_index, data_type)`. if the memory is non-heap, declare + allocate as `m(foo, range, data_type, storage)`. if the index (or range) is enclosed with (), foo.i as index is added.
     ```
     // int[][1]
-    m(foo, 1, long int);            // or: M(long int *,foo,,1)
-    m(foo, (1), long int) = {0};    // declare & make foo.id = foo.i = 0
+    m(bar, 1, long int);
 
     // char[][2][5]
-    M(foo, (2,5), char);
+    m(baz, (2,5), char);
 
-    // valid as struct field and other nested types
+    // declare and allocate together:
+    m(baz, 100, float, static); // static
+    m(bin, 12, int, static, __thread); // static & thread_local
+    m(bar, (2,3), char, extern); // true global
+    static m(foo, 32, int, auto); // static in function i.e. auto scope
+
+    // initiaizer lists can be used, albeit with an awkward memstruct field "dim" reference:
+    m(foo, 4, int, auto) = {.dim[0].a = {1,2,3,4}};
+
+    // valid as struct field and other nested types:
+    typedef struct {
+      m(buffer, 1, char);               // memstruct as struct field
+      size_t capacity;
+      size_t offset;
+    } Arena;
     ```
-- **Allocate / re-allocate:** heap memory to a memstruct `M(foo, your_allocator_or_reallocator, args...)`. sanity checks (e.g. `if (ptr == NULL)`) are done internally, and need not be repeated by user.
+- **memstruct allocation / re-allocation:** heap memory to a memstruct `M(foo, your_allocator_or_reallocator, args...)`. sanity checks (e.g. `if (ptr == NULL)`) are done internally, and need not be repeated by user.
     ```
     /* memstruct supports custom allocators / re-allocators (check API section below) */
 
@@ -139,28 +152,15 @@ This document explains how to configure and use the memstruct library.
     ```
     note: alloca also follows the above syntax (see example #13).
 
-- **Declare and allocate:** stack / static / heap memory. (note: only gcc, not clang, allows VLA)
-    ```
-    m(foo, 12, int, auto);          // declare & allocate 12-int array on-stack
-
-    static m(foo, 12, int, auto);   // declare & allocate 12-int static array in block-scope
-
-    m(foo, 12, int, static);        // declare & allocate 12-int static array in global-scope
-
-    m(foo, 12, int, );              // declare & allocate 12-int global array in global-scope
-
-    /* initiaizer lists can be used, albeit with an awkward memstruct field "dim" reference */
-    m(foo, 4, int, auto) = {.dim[0].a = {1,2,3,4}};
-    ```
 - **Metadata** access:
      ```
     foo_type temp = m(foo);         // same as m(foo,0)
 
     char *temp = &m(foo);           // base addr
 
-    int temp = m(foo,_);            // index span
+    int temp = m((foo));            // index span
 
-    int temp = m(foo,auto);         // memory ID
+    int temp = M(foo);              // memory ID
      ```
 - **De**-allocate: double de-allocs are redundant (later elided by compiler). custom de-allocators supported. de-allocation failure check is done internally, and need not be repeated by user.
      ```
@@ -170,13 +170,13 @@ This document explains how to configure and use the memstruct library.
      ```
     during de-allocation, size is `NULL`-ed (and base addr changed to a safe zone) so that double frees become redundant. NOTE: the user knows the best when to free a memory, but in complex CFGs - or when in doubt - it's advisable to over-use, rather than not, the de-allocators, as redundant frees get anyways **elided by the compiler**, rather than corrupt memory.
 
-- **Loop optimization**: in general, at >O0 memstruct hoists OOB checks and at worst only a (pipelined) cmp op remains for later checks. to strictly force total elision in loops, e.g., change the syntax in `for (int i = 0; i < 50; i++)` to `for (int i = 0; i < m(foo,_); i++)` where `m(foo,_)` = index_span_size, and expression `i < m(foo,_)` is the strictest OOB check (resulting in elision of within-the-loop checks). further, `m(foo,_)` is evaluated only once as it calls a `const` attribute function. 
+- **Loop optimization**: in general, at >O0 memstruct hoists OOB checks and at worst only a (pipelined) cmp op remains for later checks. to strictly force total elision in loops, e.g., change the syntax in `for (int i = 0; i < 50; i++)` to `for (int i = 0; i < m((foo)); i++)` where `m((foo))` = index_span_size, and expression `i < m((foo))` is the strictest OOB check (resulting in elision of within-the-loop checks). further, `m((foo))` is evaluated only once as it calls a `const` attribute function. 
 
 - **MCU implementation**: a) define `MSTRCT_MCU`. b) define `MSTRCT_PRINT()` and `MSTRCT_ALLOC(bytes, i)` macros in your code; leverage `i` in `MSTRCT_ALLOC` to define custom memory areas in .ld for each metadata block, if needed. c) refer `mstrct.h` to match API of these macros. d) make use of memstruct's locks/atomics free multi-threading as discussed below.
 
-- **Multithreading:** to share memory use `m(foo, auto, TID)` instead of `m(foo, auto)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `m(foo, auto, TID)` is a `ptr` which on the thread side is utilized as `M(ptr)` to set thread ID (or, set manually as `M() = n`, see API ref) and as `m(ptr, i, array_type, _)` for accessing the shared memory as read-only.
+- **Multithreading:** to share memory use `M((foo, TID))` instead of `M(foo)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `M((foo, TID))` is a `ptr` which on the thread side is utilized as `M((ptr))` to set thread ID (or, set manually as `M() = n`, see API ref) and as `m((ptr, i, array_type))` for accessing the shared memory as read-only.
 
->> *note*: in a thread, a naive access `m(bar, idx)` where bar is a global results in a **read-only** access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, use `#define MSTRCTM` to unlock the syntax `m(ptr, i, array_type, do)` enabling read-write access to the shared memory. *note*: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
+>> *note*: in a thread, a naive access `m(bar, idx)` where bar is a global results in a **read-only** access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, `#define MSTRCTM` makes `m((ptr, i, array_type))` into read-write access to the shared memory. *note*: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
 
 ## API reference
 
@@ -190,14 +190,31 @@ This document explains how to configure and use the memstruct library.
         b) thread ID can be set only once in a thread, else duplicated declaration error ensues.
         b) thread's ID is also set with M(ptr), see its API ref.
 
+    // SHARE ID as L-value
+    M(foo):
+        foo = memstruct name
+        returns: an short-int sized unsigned number
+    note:
+        a) this applies to single-threaded sharing, for multi-threaded sharing see M((foo, TID)) API.
+
 
     // SET the current thread ID:
-    M(ptr):
-        M(ptr); sets the current thread ID as encoded in ptr (a void *)
+    M((ptr)):
+        M((ptr)); sets the current thread ID as encoded in ptr (a void *)
     note:
-        a) ptr is a void * received from the parent thread, and generated using API m(foo, auto, TID).
+        a) ptr is a void * received from the parent thread, and generated using API M((foo, TID)).
         b) thread ID can be set only once in a thread, else duplicated declaration error ensues.
 
+
+    // SHARE inter-thread data: 
+    M((foo, TID)):
+        foo = memstruct name whose memory is being shared
+        TID = short-int sized thread ID with which data is being shared
+        returns: a void* ptr coded with memory & thread ID
+    note:
+        a) this applies to multi-threaded sharing, for single-threaded see M(foo) API.
+        b) returned ptr is used to fetch inter-thread data (using API m(ptr, index, array_type, access_type)).
+ 
 
     // DE-ALLOCATION
     M(foo, de_allocator):
@@ -219,31 +236,28 @@ This document explains how to configure and use the memstruct library.
         c) calloc version that takes 1 arg is therefore allowed, not the one that takes 2.
 
 
+    // DECLARATION & ALLOCATION of thread_local memstruct on function-scope, static, or global segment:
+    m(foo, range, data_type, storage_class, thread):
+    note:
+        a) thread is a keyword such as __thread, _Thread_local etc.
+        b) the rest of the API follows the API below.
+
     // DECLARATION & ALLOCATION on stack, static, or global segment:
     m(foo, range, data_type, storage_class):
         foo = memstruct name
         range = numbers of elements 
         data_type = type of elements
-        storage (keyword) = static / static __thread / auto / left_empty_for_global
+        storage (keyword) = static / auto / extern
     note:
         a) this syntax both declares and allocates foo.
         b) to declare and allocate static memory at function scope, use the following syntax:
-            static m(f00, range, data_type, auto).
+            static m(foo, range, data_type, auto).
         c) static memories at global scope, however, follow the standard template:
             m(foo, range, data_type, static).
-        d) the resulting memstruct isn't standalone: the memory is one of its fields. the rest
-            of memstruct behavior, and the API, remains same.
+        d) keyword extern is for global scope. keyword auto is for function scope only.
+        e) the resulting memstruct isn't standalone: the memory is one of its fields. the rest
+            of memstruct behavior, and the API, remains same. see memstruct layout reference.
 
-
-    // GET cross-thread data:
-    m(ptr, index, array_type, access_type):
-        ptr = ptr received from source thread (through m(foo,auto,TID) syntax; see API ref)
-        array_type = type of array to interpret data with, e.g. int[] for an array of ints
-        access_type (keyword) = _ / do
-    note:
-        a) use "_" for read-only access, "do" for read-write access.
-        b) before read-write access enable the same with: #define MSTRCTM.
- 
 
     // DECLARATION of standalone memstructs: 
     m(foo, static_index, data_type):
@@ -259,33 +273,6 @@ This document explains how to configure and use the memstruct library.
             have been deemed unnecessary and not considered in the API. the
             reason is: a memstruct isn't a named access to a memory and the
             accesses are already direct and optimized.
-
-
-    // SHARE cross-thread data: 
-    m(foo, auto, TID):
-        foo = memstruct name whose memory is being shared
-        auto = keyword 
-        TID = short-int sized thread ID with which data is being shared
-        returns: a void* ptr coded with memory & thread ID
-    note:
-        a) this applies to multi-threaded sharing, for single-threaded see m(foo,auto) API.
-        b) returned ptr is used to fetch inter-thread data (using API m(ptr, index, array_type, access_type)).
- 
-
-    // GET span as R-value
-    m(foo, _):
-        _ = metadata keyword for span
-        foo = memstruct name
-        returns: a ptr sized signed number
-
-
-    // SHARE ID as L-value
-    m(foo, auto):
-        auto = metadata keyword for memory ID
-        foo = memstruct name
-        returns: an short-int sized unsigned number
-    note:
-        a) this applies to single-threaded sharing, for multithreaded see m(foo,auto,TID) API.
 
 
     // GET 1-D data, as L-value
@@ -306,6 +293,28 @@ This document explains how to configure and use the memstruct library.
     note: this is same as m(foo,0).
 
 
+    // GET span as R-value
+    m((foo)):
+        foo = memstruct name
+        returns: a ptr sized signed integer
+
+
+    // GET span as R-value in a different thread
+    m((ptr, type)):
+        ptr = void* shared through API: M((foo, TID))
+        type is the element type
+        returns: a ptr sized signed integer
+
+
+    // GET cross-thread data:
+    m((ptr, index, array_type):
+        ptr = ptr received from source thread (through m(foo,auto,TID) syntax; see API ref)
+        array_type = type of array to interpret data with, e.g. int[] for an array of ints
+    note:
+        a) by default this is a read-only access.
+        b) to enable read-write access, define macro (locally or globally): #define MSTRCTM.
+        c) read-write access is forced as above; protect critical section (user's responsibility) with locks etc.
+ 
     // GET errno:
     m():
         returns the current error number (int, thread safe).
@@ -339,7 +348,7 @@ This document explains how to configure and use the memstruct library.
         foo.i: current array index (suports index arithmetic)
         typeof(foo.typ[0]): pointer type
         sizeof(foo.lin[0]): line number where foo was declared
-        sizeof(foo.glo[0]): tells if the array is a global
+        sizeof(foo.glo[0]): tells if the array is a global (TLS is considered local)
         sizeof(foo.arr[0].b): tells if the array size is fixed; typeof(arr[0].a): holds (optionally) memory
         typeof(dim[0].a): holds geometry of - static indexes [index] and (optionally) dynamic index []
 
@@ -349,14 +358,6 @@ This document explains how to configure and use the memstruct library.
         i = field in foo containiing current int index
     note:
         current index is available only for 1-D arrays defined using index within (), e.g. m(foo, (5), int) etc.
-
-    // GET metadata ID
-    foo._id
-        foo = memstruct name
-        _id = field in foo containiing metadata uint ID
-    note:
-        a) accessing _id is discouraged. use m(foo,auto) instead.
-
     ```
 
 ##  Troubleshooting
@@ -389,7 +390,7 @@ This document explains how to configure and use the memstruct library.
 
     "any legacy or 3rd party code that is not an allocator / de-allocator / re-allocator but still modifies the size or base address of a *shared* memory -- **is considered unsafe**."
 
-    with the above criterion accounted for, empirically proven safety of legacy C code is acknowledged and no re-writes are necessary (simply share `&m(foo)` & `m(foo,_)`). however, if one were authoring a `C` library today, one may use `m(foo,auto)` to safely share memory while intending to modify base address and size.
+    with the above criterion accounted for, empirically proven safety of legacy C code is acknowledged and no re-writes are necessary (simply share `&m(foo)` & `m((foo))`). however, if one were authoring a `C` library today, one may use `M(foo)` to safely share memory while intending to modify base address and size.
 
     also note that `&m(base)` is constrained by the library to only allow access to one element (existing at the address), and naive sharing with legacy code will generate compile or runtime fault. therefore, share it with indirection: `(void *)&m(foo)`.
 
@@ -403,7 +404,7 @@ This document explains how to configure and use the memstruct library.
 
     memstruct treats strings as `char` arrays (a terminal `\0` isn't necessary), so instead of functions like `strncpy()` the user may directly use `memcpy()`. again, length is immediately available as `m(foo,_)` metadata, so functions like `strlen()` aren't needed at all and performance is much better too.
 
-    legacy codebases using `string.h` are okay too, if the guidelines in the last FAQ are adhered with.
+    legacy codebases using `string.h` are okay too, if the guidelines in the last FAQ are adhered to.
 
 - How to allocate memory with spatial checks enabled but temporal checks disabled?
 

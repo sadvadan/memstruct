@@ -63,7 +63,7 @@ int main() {
   m(prices, 1, float);
   M(prices, arena_alloc, &arena, 5 * sizeof(float), _Alignof(float));
  
-  for (int i = 0; i < m(prices,_); i++) { // i_max = m(prices,) = 5
+  for (int i = 0; i < m((prices)); i++) { // i_max = m(prices,) = 5
     m(prices,i) = i * 10.5f;
   }
 
@@ -72,7 +72,7 @@ int main() {
   M(greeting, arena_alloc, &arena, 13 * sizeof(char), _Alignof(char));
 
   // strncpy is used below from string.h; use memcpy (preferably) as memstruct treats strings as char arrays (dont need `\0`)
-  strncpy((void *)&m(greeting), "Hello Arena!", m(greeting,_)); // note: (void *) is needed else memstruct won't allow sharing!
+  strncpy((void *)&m(greeting), "Hello Arena!", m((greeting))); // note: (void *) is needed else memstruct won't allow sharing!
 
   // print the values to verify
   printf("Integer: %d\n", m(number,0));

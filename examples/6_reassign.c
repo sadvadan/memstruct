@@ -8,7 +8,7 @@ int main(void) {
   
   m(foo, 12, int);                                    // declare foo[][12]
 
-  m(foo,auto) = m(var,auto);                          // share var's memory with foo
+  M(foo) = M(var);                                    // share var's memory with foo
 
   M(var, malloc, 100);                                // reassign var -> var[16][1]
 

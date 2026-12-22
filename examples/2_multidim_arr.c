@@ -8,14 +8,14 @@ int main(void) {
   
   m(foo,(7,1,2,1)) = 5; // define foo[7][1][2]
 
-  printf("size of this memstruct should be 8. check: %zu\n", sizeof(foo));
+  printf("size of this memstruct should be 4. check: %zu\n", sizeof(foo));
   printf("foo[7][1][2][1]: %d\n", m(foo,(7,1,2,1))); // fetch
   M(foo, free);
   return 0;
 }
 
 /* out
- * size of this memstruct should be 8. check: 8
+ * size of this memstruct should be 4. check: 4
  * foo[7][1][2][1]: 5
 */
 

@@ -12,12 +12,11 @@ int main(void) {
     m(bar, 12, int, auto);                                        // declare & allocate bar[12][1] on-stack
     m(bar,8) = 12;                                                // define bar[8][0]
 
-
-    m(baz, auto) = m(foo, auto);                                  // share memory of foo with baz
+    M(baz) = M(foo);                                              // share memory of foo with baz
     m(baz,(0,1,2)) = 537;
     printf("baz[0][1][2], inner block: %d\n", m(baz,(0,1,2)));    // fetch
     
-    m(tor, auto) = m(bar, auto);                                  // share memory of bar with tor
+    M(tor) = M(bar);                                              // share memory of bar with tor
     printf("tor[8], inner block: %d\n", m(bar,8));                // fetch
   }
 

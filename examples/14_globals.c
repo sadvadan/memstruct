@@ -3,21 +3,21 @@
 #include "../src/mstrct.h"
 
 m(baz, 100, float, static);
-m(bin, 12, int, static __thread);
-m(bar, (2,3), char, );
+m(bin, 12, int, static, __thread); // static & thread_local
+m(bar, (2,3), char, extern); // true global
 
 int main(void) {
-  static m(foo, 32, int, auto);
+  static m(foo, 32, int, auto); // static in function i.e. auto scope
 
   m(foo,4) = 5;
   m(bar,(1,2)) = 15;
   m(baz,92) = 'a';
   m(bin,10) = 4;
 
-  printf("span of foo: %lu\n",   m(foo,_));
-  printf("span of bar: %lu\n",   m(bar,_));
-  printf("span of baz: %lu\n",   m(baz,_));
-  printf("span of bin: %lu\n\n", m(bin,_));
+  printf("span of foo: %lu\n",   m((foo)));
+  printf("span of bar: %lu\n",   m((bar)));
+  printf("span of baz: %lu\n",   m((baz)));
+  printf("span of bin: %lu\n\n", m((bin)));
 
   // note: fetches are completely compile time checked (fixed type memstruct), even with checks disabled
   printf("foo[4], with checks: %d\n",     m(foo,4)); // fetch memory (with checks)

@@ -59,7 +59,7 @@ C + memstruct = performance + memory safety
 
     M(foo)                      // foo ID
      ```
-- **Share** memory: simply pass around the int ID `m(foo,auto)`.
+- **Share** memory: simply pass around the int ID `M(foo)`.
     ```
     M(bar) = m(foo);            // bar now shares memory with foo 
     

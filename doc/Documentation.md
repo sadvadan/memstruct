@@ -31,7 +31,7 @@ This document explains how to configure and use the memstruct library.
 
 - Guard-rails: non-idiomatic usage and puns warned through linter (gcc & clang) and compiler (gcc only).
 
-- Works across TUs: int `m(foo,auto)` (memory ID) passed around to share memory.
+- Works across TUs: int `M(foo)` (memory ID) passed around to share memory.
 
 - Thread safety: inherently thread safe using exclusive-writer / shared-read framework (no locks or atomics). this is more than sufficient, but if locks / atomics are really needed, use external libraries (e.g. pthread) and protect critical section as usual.
 

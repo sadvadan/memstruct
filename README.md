@@ -68,8 +68,8 @@ C + memstruct = performance + memory safety
      ```
 - **index** arithmetic:
      ```
-    // declare and allocate on-stack int[10]. 
-    m(foo, (10), int, auto);    // note "()" around 10 to activate index feature.
+    // first, declare and allocate on-stack int[10]. 
+    m(foo, (10), int, auto);    // note "()" around 10 activates index feature.
 
     foo.i++;                    // array index increment
 

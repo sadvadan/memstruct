@@ -82,7 +82,7 @@ This document explains how to configure and use the memstruct library.
 
     for on-stack & global memories, memstruct is declared and allocated in a single statement as: `m(foo, 12, int, auto)`, `m(foo, 12, char, static, __thread)` etc. 
 
-- **Memory sharing:** an int sized metadata ID `M(foo)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m((foo))` directly. in multithreading, share the ID using `M((foo,TID))` where `TID` is a `short` equal to the thread id of the receiing thread.
+- **Memory sharing:** an int sized metadata ID `M(foo)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m((foo))` directly. in multithreading, share the ID using `M((foo,TID))` where `TID` is a `short` equal to the thread id of the receiving thread.
     ```
     M(bar) = M(foo); // makes bar safely refer the same memory as foo, but retain its type alias
 

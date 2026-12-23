@@ -61,13 +61,16 @@ C + memstruct = performance + memory safety
      ```
 - **Share** memory: simply pass around the int ID `M(foo)`.
     ```
-    M(bar) = m(foo);            // bar now shares memory with foo 
+    M(bar) = M(foo);            // bar now shares memory with foo 
     
     func(M(foo), args);         // share read-write memory with callee
 
      ```
 - **index** arithmetic: declare an indexed memstruct (see, detailed doc).
      ```
+    // declare and allocate on-stack int[10]. 
+    m(foo, (10), int, auto);    // note "()" around size to force index feature.
+
     foo.i++;                    // array index increment
 
     foo.i--;                    // array index decrement

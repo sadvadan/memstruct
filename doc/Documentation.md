@@ -306,7 +306,7 @@ This document explains how to configure and use the memstruct library.
         returns: a ptr sized signed integer
 
 
-    // GET cross-thread data:
+    // GET inter-thread data:
     m((ptr, index, array_type):
         ptr = ptr received from source thread (through m(foo,auto,TID) syntax; see API ref)
         array_type = type of array to interpret data with, e.g. int[] for an array of ints
@@ -348,7 +348,7 @@ This document explains how to configure and use the memstruct library.
         foo.i: current array index (suports index arithmetic)
         typeof(foo.typ[0]): pointer type
         sizeof(foo.lin[0]): line number where foo was declared
-        sizeof(foo.glo[0]): tells if the array is a global (TLS is considered local)
+        sizeof(foo.glo[0]): tells if the array is a global (TLS is considered 'local')
         sizeof(foo.arr[0].b): tells if the array size is fixed; typeof(arr[0].a): holds (optionally) memory
         typeof(dim[0].a): holds geometry of - static indexes [index] and (optionally) dynamic index []
 
@@ -380,19 +380,19 @@ This document explains how to configure and use the memstruct library.
 
     search `[` or `]` in your editor to quickly find if `[]`-idiom is used. in fact, `m(...)` & `M(...)` symbols are meant to eliminate `[` & `]`, and therefore in a memstruct conforming file no `[]` should be found. further, raw dereferences directly on memstructs, or punning, generates compile time error (gcc only).
 
-- Under which scenarios safety can be by-passed (via flags)?
+- Under which (rare) scenarios safety can be by-passed (via flags)?
     
-    a) (rare; profile first) edge cases where raw accesses, as compared to spatially safe accesses, are gainfully faster. b) (low level) large number of sub-allocations that must suppress temporal safety to avoid individual de-allocs. c) (design) temporal safety suppression to let OS reclaim the memory. d) (compile flag) program wide safety supression in production release (rare, too).
+    a) (profile first) edge cases where raw accesses, as compared to spatially safe accesses, are gainfully faster. b) (low level) large number of sub-allocations that must suppress temporal safety (wrap sub-allocations with `#define/undef NMSTRCT`) to avoid individual de-allocs (prefer dummy de-allocs though, see example #9). c) (design) temporal safety suppression (wrap allocations with `#define/undef NMSTRCT`) to let OS reclaim the memory. d) (compile flag) program wide safety supression in production release (but remember, memstruct inserts safety checks where needed).
 
 - Can memstruct work together with legacy code?    
 
     while the criterion regarding which legacy codes are allowed to work with memstruct is very liberal, it is still very precise:
 
-    "any legacy or 3rd party code that is not an allocator / de-allocator / re-allocator but still modifies the size or base address of a *shared* memory -- **is considered unsafe**."
+    "any legacy code (not an allocator / de-allocator / re-allocator) that modifies the size or base address of a *shared* memory -- **is considered unsafe**."
 
-    with the above criterion accounted for, empirically proven safety of legacy C code is acknowledged and no re-writes are necessary (simply share `&m(foo)` & `m((foo))`). however, if one were authoring a `C` library today, one may use `M(foo)` to safely share memory while intending to modify base address and size.
+    with the above criterion accounted for, empirically proven safety of legacy C code is acknowledged and no re-writes are necessary (simply share `&m(foo)` & `m((foo))`). however, if one were authoring a `C` library today, one may use `M(foo)` (and `M((foo, TID))` in multi-threading) to safely share memory while also having freedom to modify base address and size.
 
-    also note that `&m(base)` is constrained by the library to only allow access to one element (existing at the address), and naive sharing with legacy code will generate compile or runtime fault. therefore, share it with indirection: `(void *)&m(foo)`.
+    also note that `&m(base)` is constrained by the library to only allow access to one element (existing at the address), and naive sharing with legacy code will generate compile or runtime fault. therefore, share it with indirection: `(void *)&m(foo)` alongwith the span `m((foo))` to affirm that the legacy code is reliable with base addr and span metadata.
 
     in summary:
 
@@ -402,13 +402,13 @@ This document explains how to configure and use the memstruct library.
 
 - How does memstruct deal with Strings?
 
-    memstruct treats strings as `char` arrays (a terminal `\0` isn't necessary), so instead of functions like `strncpy()` the user may directly use `memcpy()`. again, length is immediately available as `m(foo,_)` metadata, so functions like `strlen()` aren't needed at all and performance is much better too.
+    memstruct treats strings as `char` arrays (a terminal `\0` isn't necessary), so instead of functions like `strncpy()` the user may directly use `memcpy()`. again, length is immediately available as `m((foo))` metadata, so functions like `strlen()` aren't needed at all and performance is much better too.
 
     legacy codebases using `string.h` are okay too, if the guidelines in the last FAQ are adhered to.
 
 - How to allocate memory with spatial checks enabled but temporal checks disabled?
 
-    e.g. in arena allocation one may want spatial safety for sub-allocations but not temporal safety as single de-allocation covers whole arena. so, wrap each sub-allocation with e.g. `#define NMSTRCT` and `#undef NMSTRCT` or even better devise a dummy de-allocator for sub-allocation (see test #9).
+    e.g. in arena allocation one may want spatial safety for sub-allocations but not temporal safety as single de-allocation covers whole arena. so, wrap each sub-allocation with e.g. `#define NMSTRCT` and `#undef NMSTRCT` or even better devise a dummy de-allocator for sub-allocation (see example #9).
 
 - Does memstruct re-use memory IDs or is it just monotonically increasing?
     
@@ -416,7 +416,7 @@ This document explains how to configure and use the memstruct library.
 
 - When is the LTS release?
 
-    one may use the latest mstrct.h (always passes the test suite!) directly. the test coverage is complete. however, memstruct is being evaluated in an actual ongoing project against potential edge cases. GitHub release will follow this slow evaluation phase.
+    one may use the latest mstrct.h (always passes the test suite!) directly. the test coverage is complete. however, memstruct is being 'slowburner' evaluated in an actual ongoing project against potential edge cases. GitHub release will follow this phase.
 
 
     NOTE: as memstruct is being used in a real world project, upkeep for memstruct project itself is guaranteed.

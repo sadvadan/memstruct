@@ -66,10 +66,10 @@ C + memstruct = performance + memory safety
     func(M(foo), args);         // share read-write memory with callee
 
      ```
-- **index** arithmetic: declare an indexed memstruct (see, detailed doc).
+- **index** arithmetic:
      ```
     // declare and allocate on-stack int[10]. 
-    m(foo, (10), int, auto);    // note "()" around size to force index feature.
+    m(foo, (10), int, auto);    // note "()" around 10 to activate index feature.
 
     foo.i++;                    // array index increment
 

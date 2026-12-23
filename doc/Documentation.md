@@ -135,7 +135,7 @@ This document explains how to configure and use the memstruct library.
 
     // valid as struct field and other nested types:
     typedef struct {
-      m(buffer, 1, char);               // memstruct as struct field
+      m(buffer, 1, char); // memstruct as struct field
       size_t capacity;
       size_t offset;
     } Arena;

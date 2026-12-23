@@ -88,7 +88,7 @@ This document explains how to configure and use the memstruct library.
 
     callee_function(M(foo), other_args); // callee is given foo.id safely to do whatever (single thread)
 
-    pthread_create(&m(threads,i), NULL, native_thread, m((foo, i))); // a pthread example of multithreaded sharing
+    pthread_create(&m(threads,i), NULL, native_thread, M((foo, i))); // a pthread example of multithreaded sharing
     ```
 - **Safe access of data:** 
 
@@ -392,7 +392,7 @@ This document explains how to configure and use the memstruct library.
 
     with the above criterion accounted for, empirically proven safety of legacy C code is acknowledged and no re-writes are necessary (simply share `&m(foo)` & `m((foo))`). however, if one were authoring a `C` library today, one may use `M(foo)` (and `M((foo, TID))` in multi-threading) to safely share memory while also having freedom to modify base address and size.
 
-    also note that `&m(base)` is constrained by the library to only allow access to one element (existing at the address), and naive sharing with legacy code will generate compile or runtime fault. therefore, share it with indirection: `(void *)&m(foo)` alongwith the span `m((foo))` to affirm that the legacy code is reliable with base addr and span metadata.
+    also note that `&m(foo)` is constrained by the library to only allow access to one element (existing at the address), and naive sharing with legacy code will generate compile or runtime fault. therefore, share it with indirection: `(void *)&m(foo)` alongwith the span `m((foo))` to affirm that the legacy code is reliable with base addr and span metadata.
 
     in summary:
 

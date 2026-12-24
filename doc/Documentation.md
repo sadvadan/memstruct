@@ -210,10 +210,10 @@ This document explains how to configure and use the memstruct library.
     M((foo, TID)):
         foo = memstruct name whose memory is being shared
         TID = short-int sized thread ID with which data is being shared
-        returns: a void* ptr coded with memory & thread ID
+        returns: a void* ptr coded with foo ID & thread ID
     note:
         a) this applies to multi-threaded sharing, for single-threaded see M(foo) API.
-        b) returned ptr is used to fetch inter-thread data (using API m(ptr, index, array_type, access_type)).
+        b) returned ptr is used to fetch inter-thread data (see API m((ptr, index, array_type))).
  
 
     // DE-ALLOCATION

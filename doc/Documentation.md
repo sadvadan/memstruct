@@ -307,7 +307,7 @@ This document explains how to configure and use the memstruct library.
 
 
     // GET inter-thread data:
-    m((ptr, index, array_type):
+    m((ptr, index, array_type)):
         ptr = ptr received from source thread (through m(foo,auto,TID) syntax; see API ref)
         array_type = type of array to interpret data with, e.g. int[] for an array of ints
     note:

@@ -193,7 +193,7 @@ This document explains how to configure and use the memstruct library.
     // SHARE ID as L-value
     M(foo):
         foo = memstruct name
-        returns: an short-int sized unsigned number
+        returns: an int sized unsigned number
     note:
         a) this applies to single-threaded sharing, for multi-threaded sharing see M((foo, TID)) API.
 

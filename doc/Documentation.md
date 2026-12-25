@@ -58,7 +58,7 @@ This document explains how to configure and use the memstruct library.
 
 - Include MCU flag: `#define MSTRCT_MCU` for MCU programming.
 
-- Define literal `MSTRCT_TNO` (number of maximum simultaneous threads over and above main; default: 0) if required. if locks/atomics etc are needed, `#define MSTRCTM` to enable read-write share.
+- Define literal `MSTRCT_TNO` (number of maximum simultaneous threads over and above main; default: 0) if required. if locks/atomics etc are needed, `#define MSTRCTM` to enable read-write share (or, use locally for critical sections only).
 
 - Define literal `MSTRCT_BLOCK` (reference metadata size in bytes) if required. or, define thread/core-specific `mstrctblock[thread_ID]`. 
 
@@ -82,7 +82,7 @@ This document explains how to configure and use the memstruct library.
 
     for on-stack & global memories, memstruct is declared and allocated in a single statement as: `m(foo, 12, int, auto)`, `m(foo, 12, char, static, __thread)` etc. 
 
-- **Memory sharing:** an int sized metadata ID `M(foo)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m((foo))` directly. in multithreading, share the ID using `M((foo,TID))` where `TID` is a `short` equal to the thread id of the receiving thread.
+- **Memory sharing:** an int sized metadata ID `M(foo)` is simply passed around. one may also share base_addr & span as `&m(foo)` & `m((foo))` directly. in multithreading, share the ID using `M((foo,TID))` (a void *) where `TID` is a `short` equal to the thread id of the receiving thread.
     ```
     M(bar) = M(foo); // makes bar safely refer the same memory as foo, but retain its type alias
 
@@ -116,7 +116,7 @@ This document explains how to configure and use the memstruct library.
     M(foo, malloc, 32);             // allocate memory      
     foo.i++;                        // increment array index
      ```
-- **memstruct declaration:** declare a memstruct foo as `m(foo, static_index, data_type)`. if the memory is non-heap, declare + allocate as `m(foo, range, data_type, storage)`. if the index (or range) is enclosed with (), foo.i as index is added.
+- **memstruct declaration:** declare a memstruct foo as `m(foo, static_index, data_type)`. if the memory is non-heap, optionally declare + allocate as `m(foo, range, data_type, storage)`. if the 1-D index (or range) is enclosed with (), foo.i as index is added.
     ```
     // int[][1]
     m(bar, 1, long int);
@@ -247,7 +247,7 @@ This document explains how to configure and use the memstruct library.
         foo = memstruct name
         range = numbers of elements 
         data_type = type of elements
-        storage (keyword) = static / auto / extern
+        storage (keyword) = static / auto / extern respectively for static, stack and global storage.
     note:
         a) this syntax both declares and allocates foo.
         b) to declare and allocate static memory at function scope, use the following syntax:

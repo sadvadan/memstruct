@@ -174,7 +174,7 @@ _Static_assert(sizeof(void(*)(void)) == sizeof(void*), "M_ERR: code & data ptrs 
     /* _id    */ typeof(__builtin_choose_expr((is_global > 1), (volatile const mstrct_unit)0, (mstrct_unit)0)) _id;   \
     /* i      */ typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_unit)0, (struct {}){})) i;   \
     /* typ[0] */ typeof(type) * typ[0] __attribute__((packed));   /* lin[0] */ struct {char a[line];} lin[0];   \
-    /* glo[0] */ struct {char a[!(!is_global)];} glo[0];              /* arr[?] */ struct {typeof(type) a index;} arr[has_arr]; \
+    /* glo[0] */ struct {char a[is_global];} glo[0];              /* arr[?] */ struct {typeof(type) a index;} arr[has_arr]; \
     /* dim[0] */ struct {  \
     char b[__builtin_choose_expr(__builtin_constant_p(sizeof(char index)) && has_arr, 2, 1)]; char a empty index [1];} dim[0]; \
   }; \
@@ -332,7 +332,7 @@ MSTRCT_HELP(mstrctptr, name._id, size, 0);} while(0)
 #define MSTRCT_$$1(arg) MSTRCT_CAT2(MSTRCT_$$1, MSTRCT_PAREN(arg))(arg)
 
 #define MSTRCT_$$10(name) /* ID as L-value */ (*({asm volatile ("":"+m"(*(mstrct_fixed[MSTRCT_TID] + name._id +1))); \
-_Static_assert(!(sizeof(name.glo[0].a)), "M_ERR: a global cannot be aliased, or shared indirectly via ID!"); &(name._ID);}))
+_Static_assert((sizeof(name.glo[0].a) < 2), "M_ERR: a global cannot be aliased, or shared [indirectly!] via ID!"); &(name._ID);}))
 
 #define MSTRCT_$$11(arg) MSTRCT_CAT2(MSTRCT_$$11, MSTRCT_ARGCOUNT(arg)) arg
  

@@ -332,7 +332,7 @@ MSTRCT_HELP(mstrctptr, name._id, size, 0);} while(0)
 #define MSTRCT_$$1(arg) MSTRCT_CAT2(MSTRCT_$$1, MSTRCT_PAREN(arg))(arg)
 
 #define MSTRCT_$$10(name) /* ID as L-value */ (*({asm volatile ("":"+m"(*(mstrct_fixed[MSTRCT_TID] + name._id +1))); \
-_Static_assert(!(sizeof(name.glo[0].a) && sizeof(mstrct_tid)), "M_ERR: a global cannot be aliased in a thread!"); &(name._ID);}))
+_Static_assert(!(sizeof(name.glo[0].a)), "M_ERR: a global cannot be aliased, or shared indirectly via ID!"); &(name._ID);}))
 
 #define MSTRCT_$$11(arg) MSTRCT_CAT2(MSTRCT_$$11, MSTRCT_ARGCOUNT(arg)) arg
  

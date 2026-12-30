@@ -55,8 +55,9 @@
 #define MSTRCT_CAT3(a,b,c)                MSTRCT_CAT2(a, MSTRCT_CAT2(b,c))
 
 #define _MSTRCT_auto                      0
-#define _MSTRCT_extern                    1,1
-#define _MSTRCT_static                    1,1,2
+#define _MSTRCT_static                    1,1
+#define _MSTRCT_extern                    1,1,2
+#define _MSTRCT_volatile                  1,1,1,3
 
 #define MSTRCT_IDX1(i)                    [i]
 #define MSTRCT_IDX2(i,j)                  [i][j]
@@ -154,10 +155,9 @@ typedef unsigned int mstrct_unit; // 8,16,32,64b :: 2,2,4,4 B
 typedef typeof(__builtin_choose_expr(sizeof(mstrct_unit) > 2, (unsigned short)0, (unsigned char)0)) mstrct_uhalf;
 typedef typeof(__builtin_choose_expr(sizeof(mstrct_unit) > 2, (unsigned long long)0, (unsigned long)0)) mstrct_utwice;
 
-__attribute__((common)) char mstrcterrno[MSTRCT_TNO + 1];
-__attribute__((common)) mstrct_unit mstrctbox[MSTRCT_TNO + 1];
+__attribute__((common)) mstrct_usize *mstrctfixed[MSTRCT_TNO + 1]; __attribute__((common)) char mstrcterrno[MSTRCT_TNO + 1];
+__attribute__((common)) mstrct_unit mstrctbox[MSTRCT_TNO + 1]; static mstrct_usize *restrict *restrict mstrct_fixed = mstrctfixed;
 __attribute__((common)) mstrct_unit mstrctx[MSTRCT_TNO + 1], mstrcty[MSTRCT_TNO + 1];
-__attribute__((common)) mstrct_usize *mstrctfixed[MSTRCT_TNO + 1]; static mstrct_usize **restrict mstrct_fixed = mstrctfixed;
 
 typedef union {mstrct_uhalf id; mstrct_uhalf tid;} mstrct_pass;
 typedef struct __attribute__((packed)) {mstrct_uhalf tid; mstrct_unit id;} mstrct_pack;
@@ -168,15 +168,17 @@ struct mstrct_arc {}; typedef struct mstrct_arc mstrct_arc; static struct {} mst
 _Static_assert(sizeof(void(*)(void)) == sizeof(void*), "M_ERR: code & data ptrs must be same size!"); // no harvard
 
 // memstruct
-#define MSTRCT_T(type, index, arg_count, line, has_paren, has_arr, is_global, empty) union { \
-typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_utwice)0, (mstrct_unit)0)) _ID; \
-struct {mstrct_unit _id;   \
-  typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_unit)0, (struct {}){})) i;   \
-  /* typ[0] */ typeof(type) * typ[0] __attribute__((packed)); \
-  /* lin[0] */ struct {char a[line];} lin[0];   \
-  /* glo[0] */ struct {char a[is_global];} glo[0];   \
-  /* arr[?] */ struct {typeof(type) a index;} arr[has_arr];  \
-  /* dim[0] */ struct {char b[__builtin_choose_expr(__builtin_constant_p(sizeof(char index)) && has_arr, 2, 1)]; char a empty index [1];} dim[0];};}
+#define MSTRCT_T(type, index, arg_count, line, has_paren, has_arr, is_global, empty)   \
+{/* _ID=_id+i */ typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_utwice)0, (mstrct_unit)0)) _ID; \
+  struct {  \
+    /* _id    */ typeof(__builtin_choose_expr((is_global > 1), (volatile const mstrct_unit)0, (mstrct_unit)0)) _id;   \
+    /* i      */ typeof(__builtin_choose_expr(has_paren && (arg_count == 1), (mstrct_unit)0, (struct {}){})) i;   \
+    /* typ[0] */ typeof(type) * typ[0] __attribute__((packed));   /* lin[0] */ struct {char a[line];} lin[0];   \
+    /* glo[0] */ struct {char a[!(!is_global)];} glo[0];              /* arr[?] */ struct {typeof(type) a index;} arr[has_arr]; \
+    /* dim[0] */ struct {  \
+    char b[__builtin_choose_expr(__builtin_constant_p(sizeof(char index)) && has_arr, 2, 1)]; char a empty index [1];} dim[0]; \
+  }; \
+}
 
 __attribute__((alloc_size(1), noinline, unused, const)) static char*
 mstrct_base(mstrct_unit siz, mstrct_unit offset, char var, mstrct_uhalf tid) {
@@ -348,23 +350,23 @@ _Static_assert(!(sizeof(name.glo[0].a) && sizeof(mstrct_tid)), "M_ERR: a global 
 #define MSTRCT_$4(name, n, typ, store) MSTRCT_CAT2(MSTRCT_$4, MSTRCT_QUAL(store))(name,n,typ,store,__COUNTER__,MSTRCT_QUAL(store))
 
 #define MSTRCT_$40(name, n, typ, _auto, cnt, glo) \
-MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 1, glo, ) name; MSTRCT_CLEAN(cnt); \
+union MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 1, glo, ) name; MSTRCT_CLEAN(cnt); \
 __builtin_memset(&name, 0, sizeof(name)); name._id = mstrct_put(&(name.arr[0].a), 0, sizeof(name.arr[0].a), MSTRCT_TID, 0)
 
-#define MSTRCT_$41(name, n, typ, _extern, cnt, glo) \
-MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 1, glo, ) name; \
+#define MSTRCT_$41(name, n, typ, _static, cnt, glo) \
+static union MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 1, glo, ) name; \
 static inline void __attribute__((constructor(102))) MSTRCT_CAT2(mstrct$, cnt)(void) { \
-  __builtin_memset(&name, 0, sizeof(name)); name._id = mstrct_put(&(name.arr[0].a), 0, sizeof(name.arr[0].a), 0, 0); \
-}
+  __builtin_memset(&name, 0, sizeof(name)); name._id = mstrct_put(&(name.arr[0].a), 0, sizeof(name.arr[0].a), 0, 0);}
 
-#define MSTRCT_$42(name, n, typ, _static, cnt, glo) \
-static MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 1, (!(!glo)), ) name; \
+#define MSTRCT_$42(name, n, typ, _extern, cnt, glo) extern union name name;
+
+#define MSTRCT_$43(name, n, typ, _volatile, cnt, glo) \
+union name MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), 0, MSTRCT_PAREN(n), 1, glo, ) name; \
 static inline void __attribute__((constructor(102))) MSTRCT_CAT2(mstrct$, cnt)(void) { \
-  __builtin_memset(&name, 0, sizeof(name)); name._id = mstrct_put(&(name.arr[0].a), 0, sizeof(name.arr[0].a), 0, 0); \
-}
+  __builtin_memset(&name, 0, sizeof(name)); name._id = mstrct_put(&(name.arr[0].a), 0, sizeof(name.arr[0].a), 0, 0);}
 
 #define MSTRCT_$3(name, n, typ) \
-MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 0, 0, []) name
+union MSTRCT_T(typ, MSTRCT_SUB(n, 0), MSTRCT_ARGCOUNT(n), __LINE__, MSTRCT_PAREN(n), 0, 0, []) name
 
 #define MSTRCT_$2(name, n) MSTRCT_DATA(name._id,   \
 sizeof(name.dim[0].b), MSTRCT_FLAT(name.dim[0].a, name.i, n), name.typ[0], MSTRCT_LIN(name), MSTRCT_TID, sizeof(name.glo[0].a))

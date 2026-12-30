@@ -247,15 +247,17 @@ This document explains how to configure and use the memstruct library.
         foo = memstruct name
         range = numbers of elements 
         data_type = type of elements
-        storage (keyword) = static / auto / extern respectively for static, stack and global storage.
+        storage (keyword) = static / auto / extern / volatile respectively for static, stack, extern (declaration) & global storage.
     note:
         a) this syntax both declares and allocates foo.
         b) to declare and allocate static memory at function scope, use the following syntax:
             static m(foo, range, data_type, auto).
         c) static memories at global scope, however, follow the standard template:
             m(foo, range, data_type, static).
-        d) keyword extern is for global scope. keyword auto is for function scope only.
-        e) the resulting memstruct isn't standalone: the memory is one of its fields. the rest
+        d) keyword extern is for global scope declaration only (across TUs).
+        e) keyword volatile is for global scope declaration and definition.
+        f) keyword auto is for function scope only.
+        g) the resulting memstruct isn't standalone: the memory is one of its fields. the rest
             of memstruct behavior, and the API, remains same. see memstruct layout reference.
 
 

@@ -4,7 +4,9 @@
 
 m(baz, 100, float, static);
 m(bin, 12, int, static, __thread); // static & thread_local
-m(bar, (2,3), char, extern); // true global
+
+m(bar, (2,3), char, extern); // true global (declaration only)
+m(bar, (2,3), char, volatile); // true global (declaration + definition)
 
 int main(void) {
   static m(foo, 32, int, auto); // static in function i.e. auto scope

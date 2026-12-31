@@ -126,8 +126,8 @@ This document explains how to configure and use the memstruct library.
     // char[][2][5]
     m(baz, (2,5), char);
 
-    // multiple memstruct declaration in one line
-    typeof(m(,1,int)) foo, bar, baz, bin;
+    // multiple memstruct declarations in a single line
+    m(,1,int) foo, bar, baz, bin;
 
     // true global (declaration only)
     m(foo, (2,3), char, extern);

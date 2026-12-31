@@ -197,7 +197,9 @@ mstrct_span(mstrct_unit tsiz, mstrct_unit offset, char var, mstrct_uhalf tid) {
 }
 
 __attribute__((always_inline)) static inline char
-mstrct_reset(mstrct_unit offset, mstrct_uhalf tid) {return (char)(*((mstrct_fixed[tid]) + offset + 1));}
+mstrct_reset(mstrct_unit offset, mstrct_uhalf tid, char glo) {
+  if (glo > 1) {return 0;} else {return (char)(*((mstrct_fixed[tid]) + offset + 1));}
+}
 
 __attribute__((cold)) static inline void
 mstrct_error(const char *ops, const char err_no, const mstrct_unit line, mstrct_uhalf tid) {
@@ -211,8 +213,8 @@ mstrct_bounds_error(mstrct_unit _d, mstrct_unit line, mstrct_uhalf tid) {
 }
 
 __attribute__((hot)) static inline mstrct_size
-mstrct_check(mstrct_unit id, mstrct_unit type_size, mstrct_unit line, mstrct_size index, mstrct_uhalf tid) {
-  if (__builtin_expect(((mstrct_usize)mstrct_span(type_size, id, mstrct_reset(id, tid), tid) > (mstrct_usize)index), 1))
+mstrct_check(mstrct_unit id, mstrct_unit type_size, mstrct_unit line, mstrct_size index, mstrct_uhalf tid, char glo) {
+  if (__builtin_expect(((mstrct_usize)mstrct_span(type_size, id, mstrct_reset(id, tid, glo), tid) > (mstrct_usize)index), 1))
   {return index;} else {return mstrct_bounds_error(MSTRCT_IS_ID(id), line, tid);}
 }
 
@@ -366,12 +368,13 @@ sizeof(name.dim[0].b), MSTRCT_FLAT(name.dim[0].a, name.i, n), name.typ[0], MSTRC
 
 #define MSTRCT_$1(arg) MSTRCT_CAT2(MSTRCT_$1, MSTRCT_PAREN(arg))(arg)
 
-#define MSTRCT_$10(name) /* 1st element */ \
-(*(typeof(name.typ[0]))mstrct_base(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID), MSTRCT_TID))
+#define MSTRCT_$10(name) /* 1st element */ (*(typeof(name.typ[0]))   \
+mstrct_base(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID, sizeof(name.glo[0].a)), MSTRCT_TID))
 
 #define MSTRCT_$11(arg) MSTRCT_CAT2(MSTRCT_$11, MSTRCT_ARGCOUNT(arg)) arg
 
-#define MSTRCT_$111(name) /* span */ mstrct_span(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID), MSTRCT_TID)
+#define MSTRCT_$111(name) /* span */   \
+mstrct_span(MSTRCT_TSIZ(name), name._id, mstrct_reset(name._id, MSTRCT_TID, sizeof(name.glo[0].a)), MSTRCT_TID)
 
 #define MSTRCT_$112(ptr, typ) /* access span in thread */ mstrct_span(sizeof(typ), (mstrct_unit)(mstrct_usize)ptr, 1, MSTRCT_TID)
 
@@ -389,8 +392,8 @@ MSTRCT_FLAT(typ[1], 0, n), (&((typ){0})[0]), __LINE__, (mstrct_uhalf)(mstrct_usi
 (*({mstrct_uhalf mstrct_d = ((glo % 3) && sizeof(mstrct_tid)) ? 0 : tid; mstrct_size mstrct_i = flat; \
 __auto_type mstrct_t = __builtin_choose_expr((glo % 3) && sizeof(mstrct_tid), (const typeof(*typ) *)0, (typeof(*typ) *)0); \
 &(__builtin_choose_expr((__builtin_constant_p(mstrct_i) && arr_typ == 2) || !MSTRCT_CHK, ((typeof(mstrct_t)) mstrct_addr   \
-(id,mstrct_d))[mstrct_i], ({(typeof(mstrct_t)) mstrct_base(sizeof(*typ), id, mstrct_reset(id, mstrct_d), mstrct_d); MSTRCT_PRAG1})\
-[({mstrct_check(id, sizeof(*typ), lin, mstrct_i, mstrct_d); MSTRCT_PRAG0})]));}))
+(id,mstrct_d))[mstrct_i], ({(typeof(mstrct_t)) mstrct_base(sizeof(*typ), id, mstrct_reset(id, mstrct_d, glo), mstrct_d);   \
+MSTRCT_PRAG1}) [({mstrct_check(id, sizeof(*typ), lin, mstrct_i, mstrct_d, glo); MSTRCT_PRAG0})]));}))
 
 #define MSTRCT_CLEAN(cnt) struct mstrct_arc; \
 MSTRCT_PRAG2 typeof(__builtin_choose_expr(MSTRCT_ARC, (mstrct_pack){}, (mstrct_pass){})) MSTRCT_CAT2(mstrct_clean_, cnt)   \

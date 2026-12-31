@@ -1,8 +1,8 @@
 // verify err handling behavior based on hardening flag
 // one by one uncomment / comment MSTRCT_SOFT and MSTRCT_HARD
 
-//#define MSTRCT_SOFT
-//#define MSTRCT_HARD
+// #define MSTRCT_SOFT
+// #define MSTRCT_HARD
 #include "../src/mstrct.h"
 
 int main(void) {
@@ -48,12 +48,11 @@ Continued after OOB: x = 47 (expected : base value)
 M_BAD/7_hardening.c/9
 default behavior: Continued after UAF
 
-M_/ID/0
 soft mode - OOB prints line no of err site.
 M_OOB/7_hardening.c/28
 continued after OOB. x = 47
 
-hard mode - trap() at OOB site; line no of memstruct genesis.
+hard mode - trap() at OOB site; line no = 0.
 M_BAD/7_hardening.c/0
 Illegal instruction         (core dumped) ./out
 

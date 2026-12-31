@@ -99,7 +99,6 @@
 #define MSTRCT_PRAG2                      _Pragma("GCC diagnostic push") _Pragma("GCC diagnostic ignored \"-Wattributes\"")   \
                                           _Pragma("GCC diagnostic ignored \"-Wunused-local-typedefs\"")  \
                                           _Pragma("GCC diagnostic ignored \"-Woverride-init\"")
-#define MSTRCT_PRAG3                      _Pragma("GCC diagnostic push") _Pragma("GCC diagnostic ignored \"-Wincompatible-pointer-types-discards-qualifiers\"")
 
 #define MSTRCT_CHK                        MSTRCT_ARG_COUNT(NMSTRCT)
 #define MSTRCT_TID                        (__builtin_choose_expr(sizeof(mstrct_tid), mstrct_tid, (char)0))

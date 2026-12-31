@@ -90,6 +90,8 @@ This document explains how to configure and use the memstruct library.
 
     pthread_create(&m(threads,i), NULL, native_thread, M((foo, i))); // a pthread example of multithreaded sharing
     ```
+    **note**: `M(foo)` throws error if foo is non-static global - as true globals are meant to be accessed directly by name and not indirectly through ID which may also result in aliasing of globals that are inherently `volatile` and hence anti-aliasing.
+
 - **Safe access of data:** 
 
     `m(foo,index)` is equivalent to `foo[index]`. or `m(foo,(i,j,k..))` to `foo[ i ][ j ][ k ]..`
@@ -124,10 +126,14 @@ This document explains how to configure and use the memstruct library.
     // char[][2][5]
     m(baz, (2,5), char);
 
+    // true global (declaration only)
+    m(foo, (2,3), char, extern);
+    m(bar, (2,3), char, extern, __thread);
+
     // declare and allocate together:
     m(baz, 100, float, static); // static
     m(bin, 12, int, static, __thread); // static & thread_local
-    m(bar, (2,3), char, extern); // true global
+    m(bar, (2,3), char, volatile); // true global (declaration + definition)
     static m(foo, 32, int, auto); // static in function i.e. auto scope
 
     // initiaizer lists can be used, albeit with an awkward memstruct field "dim" reference:
@@ -176,7 +182,7 @@ This document explains how to configure and use the memstruct library.
 
 - **Multithreading:** to share memory use `M((foo, TID))` instead of `M(foo)` used in single-thread contexts. here, `TID` is a `short` representing the destination thread ID (see example 8). `M((foo, TID))` is a `ptr` which on the thread side is utilized as `M((ptr))` to set thread ID (or, set manually as `M() = n`, see API ref) and as `m((ptr, i, array_type))` for accessing the shared memory as read-only.
 
->> *note*: in a thread, a naive access `m(bar, idx)` where bar is a global results in a **read-only** access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, `#define MSTRCTM` makes `m((ptr, i, array_type))` into read-write access to the shared memory. *note*: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread safety model only.
+>> *note*: in a thread, a naive access `m(bar, idx)` where bar is a global or static (and not thread local) memstruct - results in a **read-only** access. this completes the single-writer + shared-read framework. additionally, in case read-write access to a shared memory is needed, `#define MSTRCTM` makes `m((ptr, i, array_type))` into read-write access to the shared memory. *note*: wrapping such code with mutexes/locks etc is user's resposobility as memstruct's thread safety guarantee is upto memstruct's thread-safety model only.
 
 ## API reference
 
